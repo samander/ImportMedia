@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<import_media>
+    <source_directory name=""/>
+    <dest_directory name=""/>
+    <subdirectory_structure photos="Photos" movies="Home_Videos"/>
+    <process_renamed_files value="false"/>
+</import_media>
