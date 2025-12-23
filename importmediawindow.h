@@ -1,6 +1,7 @@
 #ifndef IMPORTMEDIAWINDOW_H
 #define IMPORTMEDIAWINDOW_H
 
+#include "qtreewidget.h"
 #include <QMainWindow>
 #include <QRegularExpression>
 #include <QFileInfo>
@@ -20,6 +21,7 @@ class ImportMediaWindow : public QMainWindow
     Q_OBJECT
     QThread workerThread;
     QThread listerThread;
+    QMap<QString, QPixmap> previewCache;
 public:
     explicit ImportMediaWindow(QWidget *parent = 0);
     ~ImportMediaWindow();
@@ -52,9 +54,8 @@ private slots:
     void on_import_op_combo_box_currentIndexChanged(int index);
     void on_source_directory_combo_box_activated(int index);
     void on_destination_directory_combo_box_activated(int index);
-
     void on_import_op_combo_box_activated(int index);
-
+    void onTreeWidgetDoubleClicked(QTreeWidgetItem *item, int column);
 signals:
     void sendJob(const QString &,
                  const QString &,
@@ -160,7 +161,8 @@ public slots:
         bool process_entry = true;
 
         QFileInfo dest_file;
-        QStringList time_components = item.lastModified().toString(Qt::ISODate).split("-");
+        const QDateTime ti = item.lastModified().toTimeSpec(Qt::LocalTime);
+        QStringList time_components = ti.toString(Qt::ISODate).split("-");
         QString year = time_components[0];
         QString month = time_components[1];
         QDir dest_directory;
@@ -177,22 +179,24 @@ public slots:
         dest_file.setFile(dest_directory,item.completeBaseName() + "." +item.completeSuffix());
         if(dest_file.exists() == true){
             renamed = true;
-            // rename file to something that isn't already in the destination directory
-            int index = 0;
-            int retries = 10;
-            QString new_base_name;
-            do{
-                QString index_string;
-                index_string.setNum(index++);
-                new_base_name = dest_file.completeBaseName() + "-" + index_string + "." +item.completeSuffix();
-            }while(test_rename(dest_directory, filters, new_base_name) && retries--);
-            if(retries == 0){
-                QMessageBox msgBox;
-                msgBox.setText("Could not find a suitable file name replacment for move!!");
-                msgBox.exec();
-                success = false;
+            if (renamed_allowed) {
+                // rename file to something that isn't already in the destination directory
+                int index = 0;
+                int retries = 10;
+                QString new_base_name;
+                do{
+                    QString index_string;
+                    index_string.setNum(index++);
+                    new_base_name = dest_file.completeBaseName() + "-" + index_string + "." +item.completeSuffix();
+                }while(test_rename(dest_directory, filters, new_base_name) && retries--);
+                if(retries == 0){
+                    QMessageBox msgBox;
+                    msgBox.setText("Could not find a suitable file name replacment for move!!");
+                    msgBox.exec();
+                    success = false;
+                }
+                dest_file.setFile(dest_directory, new_base_name);
             }
-            dest_file.setFile(dest_directory, new_base_name);
         }
         process_entry = (success == true && ((renamed == false) || (renamed_allowed == true)));
         if(process_entry) {

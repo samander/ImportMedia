@@ -19,6 +19,8 @@
 #include <QMdiSubWindow>
 #include <QThread>
 #include <QFileInfo>
+#include <QDesktopServices>
+#include <QUrl>
 
 using namespace std;
 
@@ -36,6 +38,15 @@ void ImportMediaWindow::processFile(const QFileInfo &item,
     QList<QTreeWidgetItem *> items;
     ui->source_file_text_box->insertPlainText(item.absoluteFilePath() + "\n");
     QTreeWidgetItem *wentry = new QTreeWidgetItem(ui->treeWidget);
+    // Add preview for images only
+    if (image_files.match(item.suffix()).hasMatch()) {
+        QPixmap pixmap(item.absoluteFilePath());
+        if (!pixmap.isNull()) {
+            QPixmap scaled = pixmap.scaled(120, 90, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            previewCache[item.absoluteFilePath()] = scaled;
+            wentry->setData(0, Qt::DecorationRole, scaled);
+        }
+    }
     wentry->setText(0, item.fileName());
     wentry->setText(1, item.suffix());
     wentry->setText(2, item.lastModified().toString(Qt::ISODate));
@@ -72,12 +83,27 @@ void ImportMediaWindow::processFile(const QFileInfo &item,
     count_processed++;
 }
 
+void ImportMediaWindow::onTreeWidgetDoubleClicked(QTreeWidgetItem *item, int column)
+{
+    // existing code unchanged
+    int row = ui->treeWidget->indexOfTopLevelItem(item);
+    QStringList sourceLines = ui->source_file_text_box->toPlainText().split('\n', Qt::SkipEmptyParts);
+    if (row < sourceLines.size()) {
+        QString filePath = sourceLines.at(row);
+        if (image_files.match(QFileInfo(filePath).suffix()).hasMatch()) {
+            QDesktopServices::openUrl(QUrl::fromLocalFile(filePath));
+        }
+    }
+}
+
 ImportMediaWindow::ImportMediaWindow(QWidget *parent) :
     QMainWindow(parent),
     ui(new Ui::ImportMediaWindow)
 {
     fileCount = 0;
     ui->setupUi(this);
+    connect(ui->treeWidget, &QTreeWidget::itemDoubleClicked,
+            this, &ImportMediaWindow::onTreeWidgetDoubleClicked);
     op_type = ImportMediaWindow::RequestTypes::ListFiles;
     ui->source_file_text_box->setLineWrapMode(QPlainTextEdit::NoWrap);
     ui->destination_directory_combo_box->setInsertPolicy(QComboBox::InsertAtTop);
