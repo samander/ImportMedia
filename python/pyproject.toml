@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "importmedia"
+version = "0.1.0"
+description = "Cross-platform media import and organization tool"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "samander" }]
+
+dependencies = [
+    "Pillow>=10.0.0",
+    "platformdirs>=4.0.0",
+    "loguru>=0.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+    "pytest-mock>=3.11",
+    "ruff>=0.1.0",
+    "mypy>=1.5",
+    "pyinstaller>=6.0",
+    "pre-commit>=3.4",
+]
+
+[project.scripts]
+importmedia = "importmedia.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "S", "B", "A", "C4"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "ANN"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+exclude = ["tests/", "build.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=importmedia --cov-report=term-missing --cov-report=xml -v"
+
+[tool.coverage.run]
+source = ["src/importmedia"]
+omit = ["*/__main__.py", "*/ui/*"]

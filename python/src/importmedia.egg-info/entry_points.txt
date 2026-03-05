@@ -1,0 +1,2 @@
+[console_scripts]
+importmedia = importmedia.__main__:main
